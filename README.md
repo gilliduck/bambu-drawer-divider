@@ -7,7 +7,7 @@ Parametric PowerShell + embedded C# generator that builds watertight, 3D-printab
 | File(s) | Drawer Top Inner Width | Non-Nub Body Width | Max Width (with Nubs) | Height (`Z`) | Thickness Taper (`Y`) |
 | --- | --- | --- | --- | --- | --- |
 | `wedge_part.3mf` / `.stl` | `73 mm` | `72.30 mm` | `73.52 mm` | `50.20 mm` | `10.60 → 20.70 mm` |
-| `wedge_part_178mm.3mf` / `.stl` | `178 mm` | `177.30 mm` | `178.52 mm` | `50.20 mm` | `10.60 → 20.70 mm` |
+| `wedge_part_178mm.3mf` / `.stl` | `178 mm` (+0.80 mm snug fit) | `178.10 mm` | `179.32 mm` | `50.20 mm` | `10.60 → 20.70 mm` |
 
 All sizes share the same mating geometry:
 - `4.18°` per-side wall taper
@@ -26,6 +26,7 @@ Requires only Windows PowerShell (uses built-in .NET `System.Drawing` and `Syste
 
 Parameters:
 - `-DrawerWidthMm` (default `73.0`): Target drawer top inner width in millimeters. Preserves the `0.70 mm` total clearance (`0.35 mm` per side) on the non-nub body width and extends the horizontal ribs to match.
+- `-FitOffsetMm` (default `0.0`): Extra total width in millimeters (split evenly per side) to tune snap/friction fit (e.g., `-FitOffsetMm 0.8` for the `178 mm` divider).
 - `-OutputPrefix` (default `"wedge_part"`): Output filename prefix for `<prefix>.3mf`, `<prefix>.stl`, and `<prefix>_preview.png`.
 - `-PreviewPath` (optional): Custom path for the 4-view verification render PNG.
 

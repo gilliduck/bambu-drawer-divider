@@ -1,5 +1,6 @@
 param(
     [double]$DrawerWidthMm = 73.0,
+    [double]$FitOffsetMm = 0.0,
     [string]$OutputPrefix = "wedge_part",
     [string]$PreviewPath = ""
 )
@@ -79,13 +80,15 @@ public class WedgeGenerator {
     const double ribBevel = 1.10;
 
     readonly double drawerWidth;
+    readonly double fitOffset;
     readonly double hw0;
     readonly double x_c;
     readonly double ribHalfLen;
 
-    public WedgeGenerator(double drawerWidthMm) {
+    public WedgeGenerator(double drawerWidthMm, double fitOffsetMm = 0.0) {
         drawerWidth = drawerWidthMm;
-        double widthDelta = drawerWidthMm - BaseDrawerWidth;
+        fitOffset = fitOffsetMm;
+        double widthDelta = (drawerWidthMm - BaseDrawerWidth) + fitOffsetMm;
         hw0 = BaseHw0 + widthDelta * 0.5;
         x_c = hw0 - slope * u_c - R * Math.Sqrt(1.0 + slope * slope);
         ribHalfLen = BaseRibHalfLen + widthDelta * 0.5;
@@ -231,15 +234,15 @@ public class WedgeGenerator {
         return clean;
     }
 
-    public static void Generate(double drawerWidthMm, string stlPath, string threemfPath, string previewPath) {
-        var gen = new WedgeGenerator(drawerWidthMm);
+    public static void Generate(double drawerWidthMm, string stlPath, string threemfPath, string previewPath, double fitOffsetMm = 0.0) {
+        var gen = new WedgeGenerator(drawerWidthMm, fitOffsetMm);
         gen.Run(stlPath, threemfPath, previewPath);
     }
 
     void Run(string stlPath, string threemfPath, string previewPath) {
         Console.WriteLine(string.Format(CultureInfo.InvariantCulture,
-            "Params: drawerWidth={0:F3}, bodyWidth0={1:F3}, ribLen={2:F3}, L={3:F3}, x_c={4:F3}, u_c={5:F3}, u_t={6:F3}, front_flat_W={7:F3}, alpha={8:F3} deg",
-            drawerWidth, 2.0 * hw0, 2.0 * ribHalfLen, L, x_c, u_c, u_t, 2.0 * x_c, alpha * 180.0 / Math.PI));
+            "Params: drawerWidth={0:F3}, fitOffset={1:F3}, bodyWidth0={2:F3}, ribLen={3:F3}, L={4:F3}, x_c={5:F3}, u_c={6:F3}, u_t={7:F3}, front_flat_W={8:F3}, alpha={9:F3} deg",
+            drawerWidth, fitOffset, 2.0 * hw0, 2.0 * ribHalfLen, L, x_c, u_c, u_t, 2.0 * x_c, alpha * 180.0 / Math.PI));
 
         var uList = BuildUGrid();
         var sList = BuildSGrid();
@@ -387,7 +390,7 @@ public class WedgeGenerator {
         using (var bw = new BinaryWriter(fs)) {
             byte[] header = new byte[80];
             string label = string.Format(CultureInfo.InvariantCulture,
-                "Solid Wedge Part ({0:F0}mm drawer) - Bambu Studio (mm)", drawerWidth);
+                "Solid Wedge Part ({0:0.##}mm drawer) - Bambu Studio (mm)", drawerWidth);
             byte[] title = Encoding.ASCII.GetBytes(label);
             Array.Copy(title, header, Math.Min(title.Length, 80));
             bw.Write(header);
@@ -422,8 +425,8 @@ public class WedgeGenerator {
             "  <Relationship Target=\"/3D/3dmodel.model\" Id=\"rel0\" Type=\"http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel\"/>\n" +
             "</Relationships>\n";
 
-        string title = string.Format(inv, "Wedge Part ({0:F0}mm)", drawerWidth);
-        string objName = string.Format(inv, "WedgePart_{0:F0}mm", drawerWidth);
+        string title = string.Format(inv, "Wedge Part ({0:0.##}mm)", drawerWidth);
+        string objName = string.Format(inv, "WedgePart_{0:0.##}mm", drawerWidth);
 
         var sb = new StringBuilder(verts.Length * 42 + tris.Count * 38 + 1024);
         sb.Append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
@@ -637,7 +640,10 @@ public class WedgeGenerator {
                 g.DrawString("Build plate contact face (I-profile)", subFont, subBrush, 16, ph + 36);
 
                 g.DrawString("3D Isometric View", font, brush, pw + 16, ph + 12);
-                g.DrawString(string.Format(CultureInfo.InvariantCulture, "Solid manifold mesh ({0:F0} mm drawer section)", drawerWidth), subFont, subBrush, pw + 16, ph + 36);
+                string isoSubtitle = Math.Abs(fitOffset) > 1e-6
+                    ? string.Format(CultureInfo.InvariantCulture, "Solid manifold mesh ({0:0.##} mm drawer, {1:+0.00;-0.00} mm fit)", drawerWidth, fitOffset)
+                    : string.Format(CultureInfo.InvariantCulture, "Solid manifold mesh ({0:0.##} mm drawer section)", drawerWidth);
+                g.DrawString(isoSubtitle, subFont, subBrush, pw + 16, ph + 36);
             }
 
             bmp.Save(path, ImageFormat.Png);
@@ -648,4 +654,4 @@ public class WedgeGenerator {
 "@
 
 Add-Type -ReferencedAssemblies System.Drawing, System.IO.Compression, System.IO.Compression.FileSystem -TypeDefinition $code
-[WedgeGenerator]::Generate($DrawerWidthMm, $stlPath, $threemfPath, $PreviewPath)
+[WedgeGenerator]::Generate($DrawerWidthMm, $stlPath, $threemfPath, $PreviewPath, $FitOffsetMm)
